@@ -121,9 +121,11 @@ export async function unirseAulaAction(codigoInvitacion: string) {
     p_code: codigo,
   });
 
-  if (error || !data?.[0]) {
-    const errorCode = error?.code;
-    if (errorCode === "P0001" && error.message.includes("CLASS_CAPACITY_REACHED")) {
+if (error || !data?.[0]) {
+    if (
+      error?.code === "P0001" &&
+      error.message.includes("CLASS_CAPACITY_REACHED")
+    ) {
       return { error: "El aula alcanzó el límite de alumnos de su plan." };
     }
     return {
