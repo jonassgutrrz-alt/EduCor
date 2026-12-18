@@ -33,9 +33,25 @@ function ContenidoCalificaciones() {
 
   useEffect(() => {
     const cargarDatos = async () => {
-      const roleStored = sessionStorage.getItem("rol");
-      if (roleStored !== "docente" && roleStored !== "admin") {
-        showToast("Acceso restringido a docentes y administradores.", "error");
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (!user) {
+        router.push("/login");
+        return;
+      }
+
+      const { data: miInsc } = await supabase
+        .from("inscripciones")
+        .select("rol_aula")
+        .eq("materia_id", materiaId)
+        .eq("usuario_id", user.id)
+        .maybeSingle();
+
+      const rol = miInsc?.rol_aula;
+      if (rol !== "owner" && rol !== "teacher" && rol !== "assistant") {
+        showToast("Acceso restringido al equipo docente del aula.", "error");
         router.push(`/dashboard/materia/${materiaId}`);
         return;
       }
@@ -51,7 +67,7 @@ function ContenidoCalificaciones() {
 
       const { data: resInscripciones } = await supabase
         .from("inscripciones")
-        .select("id, alumno_id, calificaciones_manuales, usuarios(nombre_completo)")
+        .select("id, usuario_id, rol_aula, calificaciones_manuales, usuarios(nombre_completo)")
         .eq("materia_id", materiaId);
 
       const { data: resEntregas } = await supabase
@@ -68,24 +84,31 @@ function ContenidoCalificaciones() {
 
       const extraColsSet = new Set<string>();
 
-      const filas: AlumnoFila[] = (resInscripciones || []).map((item) => {
+      // Filtramos únicamente a miembros con rol 'student' (o sin rol asignado por compatibilidad)
+      const listaAlumnosInscritos = (resInscripciones || []).filter(
+        (item: { rol_aula?: string }) => !item.rol_aula || item.rol_aula === "student"
+      );
+
+      const filas: AlumnoFila[] = listaAlumnosInscritos.map((item) => {
         const insc = item as unknown as {
           id: number;
-          alumno_id: string;
+          usuario_id?: string;
+          alumno_id?: string;
           calificaciones_manuales: Record<string, string> | null;
           usuarios: { nombre_completo: string } | null;
         };
+        const uId = insc.usuario_id || insc.alumno_id || String(insc.id);
         const manuales = insc.calificaciones_manuales || {};
         Object.keys(manuales).forEach((col) => extraColsSet.add(col));
 
         const notasTareas: { [tareaId: number]: string } = {};
         tareasLista.forEach((t) => {
-          notasTareas[t.id] = entregasMap[`${insc.alumno_id}_${t.id}`] || "-";
+          notasTareas[t.id] = entregasMap[`${uId}_${t.id}`] || "-";
         });
 
         return {
           inscripcion_id: insc.id,
-          alumno_id: insc.alumno_id,
+          alumno_id: uId,
           nombre_completo: insc.usuarios?.nombre_completo || "Sin Nombre",
           notasTareas,
           calificacionesManuales: manuales,

@@ -10,13 +10,15 @@
   },
   "dependencies": {
     "@jitsi/react-sdk": "^1.4.4",
-    "@serwist/next": "^9.5.13",
-    "@supabase/supabase-js": "^2.118.0",
+    "@serwist/next": "9.6.0",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
     "@tiptap/extension-underline": "^3.33.0",
     "@tiptap/pm": "^3.33.0",
     "@tiptap/react": "^3.33.0",
     "@tiptap/starter-kit": "^3.33.0",
-    "next": "16.4.2",
+    "isomorphic-dompurify": "4.10.0",
+    "next": "16.5.3",
     "papaparse": "^5.7.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -31,8 +33,11 @@
     "@types/react-dom": "^19",
     "@types/web-push": "^3.6.4",
     "eslint": "^9",
-    "eslint-config-next": "16.4.2",
+    "eslint-config-next": "16.5.3",
     "tailwindcss": "^4",
     "typescript": "^5"
+  },
+  "overrides": {
+    "semver": "7.8.6"
   }
 }

@@ -4,8 +4,17 @@ import React, { useEffect, useState, useRef, Suspense } from "react";
 import Image from "next/image";
 import dynamic from "next/dynamic";
 import { useRouter, useParams } from "next/navigation";
+import DOMPurify from "isomorphic-dompurify";
 import { supabase } from "@/lib/supabaseClient";
 import { useToast } from "@/components/Toast";
+import SeccionPersonas from "@/components/materia/SeccionPersonas";
+import {
+  RolAula,
+  EstadoInscripcion,
+  ROLES_AULA_LABELS,
+  ROLES_AULA_BADGE_CLASSES,
+  getPermisos,
+} from "@/lib/rbac";
 import {
   useEditor,
   useEditorState,
@@ -199,14 +208,26 @@ const EditorMenuBar = ({ editor }: { editor: Editor | null }) => {
         onClick={() => editor.chain().focus().toggleBulletList().run()}
         className={`px-2 py-1 text-xs rounded transition-colors ${active.bulletList ? "bg-indigo-200 dark:bg-indigo-900 text-indigo-900 dark:text-indigo-100" : "hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300"}`}
       >
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" className="h-3.5 w-3.5 fill-current"><path d="M48 144a48 48 0 1 0 0-96 48 48 0 1 0 0 96zM192 64c-17.7 0-32 14.3-32 32s14.3 32 32 32l288 0c17.7 0 32-14.3 32-32s-14.3-32-32-32L192 64zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32l288 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-288 0zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32l288 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-288 0zM48 464a48 48 0 1 0 0-96 48 48 0 1 0 0 96zM96 256a48 48 0 1 0 -96 0 48 48 0 1 0 96 0z"/></svg>
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 512 512"
+          className="h-3.5 w-3.5 fill-current"
+        >
+          <path d="M48 144a48 48 0 1 0 0-96 48 48 0 1 0 0 96zM192 64c-17.7 0-32 14.3-32 32s14.3 32 32 32l288 0c17.7 0 32-14.3 32-32s-14.3-32-32-32L192 64zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32l288 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-288 0zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32l288 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-288 0zM48 464a48 48 0 1 0 0-96 48 48 0 1 0 0 96zM96 256a48 48 0 1 0 -96 0 48 48 0 1 0 96 0z" />
+        </svg>
       </button>
       <button
         type="button"
         onClick={() => editor.chain().focus().toggleOrderedList().run()}
         className={`px-2 py-1 text-xs rounded transition-colors ${active.orderedList ? "bg-indigo-200 dark:bg-indigo-900 text-indigo-900 dark:text-indigo-100" : "hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300"}`}
       >
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" className="w-3.5 h-3.5 fill-current"><path d="M0 72C0 58.8 10.7 48 24 48l48 0c13.3 0 24 10.7 24 24l0 104 24 0c13.3 0 24 10.7 24 24s-10.7 24-24 24l-96 0c-13.3 0-24-10.7-24-24s10.7-24 24-24l24 0 0-80-24 0C10.7 96 0 85.3 0 72zM30.4 301.2C41.8 292.6 55.7 288 70 288l4.9 0c33.7 0 61.1 27.4 61.1 61.1 0 19.6-9.4 37.9-25.2 49.4l-24 17.5 33.2 0c13.3 0 24 10.7 24 24s-10.7 24-24 24l-90.7 0C13.1 464 0 450.9 0 434.7 0 425.3 4.5 416.5 12.1 411l70.5-51.3c3.4-2.5 5.4-6.4 5.4-10.6 0-7.2-5.9-13.1-13.1-13.1L70 336c-3.9 0-7.7 1.3-10.8 3.6L38.4 355.2c-10.6 8-25.6 5.8-33.6-4.8S-1 324.8 9.6 316.8l20.8-15.6zM224 64l256 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-256 0c-17.7 0-32-14.3-32-32s14.3-32 32-32zm0 160l256 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-256 0c-17.7 0-32-14.3-32-32s14.3-32 32-32zm0 160l256 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-256 0c-17.7 0-32-14.3-32-32s14.3-32 32-32z"/></svg>
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 512 512"
+          className="w-3.5 h-3.5 fill-current"
+        >
+          <path d="M0 72C0 58.8 10.7 48 24 48l48 0c13.3 0 24 10.7 24 24l0 104 24 0c13.3 0 24 10.7 24 24s-10.7 24-24 24l-96 0c-13.3 0-24-10.7-24-24s10.7-24 24-24l24 0 0-80-24 0C10.7 96 0 85.3 0 72zM30.4 301.2C41.8 292.6 55.7 288 70 288l4.9 0c33.7 0 61.1 27.4 61.1 61.1 0 19.6-9.4 37.9-25.2 49.4l-24 17.5 33.2 0c13.3 0 24 10.7 24 24s-10.7 24-24 24l-90.7 0C13.1 464 0 450.9 0 434.7 0 425.3 4.5 416.5 12.1 411l70.5-51.3c3.4-2.5 5.4-6.4 5.4-10.6 0-7.2-5.9-13.1-13.1-13.1L70 336c-3.9 0-7.7 1.3-10.8 3.6L38.4 355.2c-10.6 8-25.6 5.8-33.6-4.8S-1 324.8 9.6 316.8l20.8-15.6zM224 64l256 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-256 0c-17.7 0-32-14.3-32-32s14.3-32 32-32zm0 160l256 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-256 0c-17.7 0-32-14.3-32-32s14.3-32 32-32zm0 160l256 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-256 0c-17.7 0-32-14.3-32-32s14.3-32 32-32z" />
+        </svg>
       </button>
     </div>
   );
@@ -256,7 +277,13 @@ function ContenidoMateria() {
 
   const [usuario, setUsuario] = useState("");
   const [userId, setUserId] = useState("");
-  const [rol, setRol] = useState("");
+  const [rol, setRol] = useState<RolAula>("student");
+  const [estadoInscripcion, setEstadoInscripcion] = useState<EstadoInscripcion>("activo");
+  const [codigoInvitacion, setCodigoInvitacion] = useState("");
+  const [codigoActivo, setCodigoActivo] = useState(true);
+  const [archivada, setArchivada] = useState(false);
+  const [pestanaActiva, setPestanaActiva] = useState<"novedades" | "tareas" | "personas">("novedades");
+  const permisos = getPermisos(rol, estadoInscripcion);
   const [materiaNombre, setMateriaNombre] = useState("Cargando...");
   const [materiaDocente, setMateriaDocente] = useState("");
   const [gamificationActive, setGamificationActive] = useState<boolean>(false);
@@ -390,31 +417,54 @@ function ContenidoMateria() {
 
   useEffect(() => {
     const cargarTodo = async () => {
-      const userStored = sessionStorage.getItem("usuario");
-      const roleStored = sessionStorage.getItem("rol");
-      const userIdStored = sessionStorage.getItem("usuario_id");
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
 
-      if (!userStored || !userIdStored) {
-        router.push("/");
+      if (!user) {
+        router.push("/login");
         return;
       }
 
-      setUsuario(userStored);
-      setRol(roleStored || "alumno");
-      setUserId(userIdStored);
+      setUserId(user.id);
+      setUsuario(
+        user.user_metadata?.nombre_completo ||
+          user.email?.split("@")[0] ||
+          "Usuario"
+      );
 
+      // 1. Obtener inscripción y rol contextual
+      const { data: inscData } = await supabase
+        .from("inscripciones")
+        .select("rol_aula, estado")
+        .eq("materia_id", id)
+        .eq("usuario_id", user.id)
+        .maybeSingle();
+
+      const rolActual = (inscData?.rol_aula as RolAula) || "student";
+      const estadoActual = (inscData?.estado as EstadoInscripcion) || "activo";
+      setRol(rolActual);
+      setEstadoInscripcion(estadoActual);
+
+      // 2. Obtener datos del aula
       const { data: matData } = await supabase
         .from("materias")
-        .select("nombre, gamification_active, usuarios(nombre_completo)")
+        .select(
+          "nombre, descripcion, codigo_invitacion, codigo_activo, archivada, gamification_active, usuarios:docente_id(nombre_completo)"
+        )
         .eq("id", id)
         .single();
+
       if (matData) {
         setMateriaNombre(matData.nombre);
         setGamificationActive(!!matData.gamification_active);
+        setCodigoInvitacion(matData.codigo_invitacion || "");
+        setCodigoActivo(matData.codigo_activo !== false);
+        setArchivada(!!matData.archivada);
         const docName = (
           matData.usuarios as unknown as { nombre_completo: string }
         )?.nombre_completo;
-        setMateriaDocente(docName || "Docente Asignado");
+        setMateriaDocente(docName || "Docente");
       }
 
       const [resAvisos, resMateriales, resMensajes, resTareas] =
@@ -445,13 +495,12 @@ function ContenidoMateria() {
       if (resMateriales.data) setMateriales(resMateriales.data);
       if (resMensajes.data) setMensajes(resMensajes.data as MensajeForo[]);
       if (resTareas.data) {
-        // Asegurar que enlaces sea siempre array
         setTareas(
-          resTareas.data.map((t) => ({ ...t, enlaces: t.enlaces || [] })),
+          resTareas.data.map((t) => ({ ...t, enlaces: t.enlaces || [] }))
         );
       }
 
-      const claves = getClavesNotificaciones(userIdStored, id);
+      const claves = getClavesNotificaciones(user.id, id);
       const idsLeidos = obtenerIdsGuardados(claves.leidas);
       const idsEliminados = new Set(obtenerIdsGuardados(claves.eliminadas));
 
@@ -462,7 +511,7 @@ function ContenidoMateria() {
           tipo: "Nueva Tarea",
           texto: t.titulo,
           fecha: t.fecha,
-        }),
+        })
       );
       resMateriales.data?.forEach((m) =>
         notifs.push({
@@ -470,7 +519,7 @@ function ContenidoMateria() {
           tipo: "Material de Estudio",
           texto: m.titulo,
           fecha: m.fecha || obtenerFechaActualISO(),
-        }),
+        })
       );
       resAvisos.data?.forEach((a) =>
         notifs.push({
@@ -478,11 +527,11 @@ function ContenidoMateria() {
           tipo: "Aviso del Docente",
           texto: a.texto,
           fecha: a.fecha,
-        }),
+        })
       );
 
       notifs.sort(
-        (a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime(),
+        (a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime()
       );
       const notificacionesVisibles = notifs
         .filter((notificacion) => !idsEliminados.has(notificacion.id))
@@ -492,11 +541,12 @@ function ContenidoMateria() {
         new Set(
           notificacionesVisibles
             .filter((notificacion) => !idsLeidos.includes(notificacion.id))
-            .map((notificacion) => notificacion.id),
-        ),
+            .map((notificacion) => notificacion.id)
+        )
       );
 
-      if (roleStored === "docente") {
+      const permisosActuales = getPermisos(rolActual, estadoActual);
+      if (permisosActuales.puedeCalificar) {
         const { data: entregasData } = await supabase
           .from("entregas")
           .select("*, usuarios(nombre_completo), tareas(titulo)")
@@ -504,12 +554,12 @@ function ContenidoMateria() {
           .order("fecha", { ascending: false });
         if (entregasData)
           setEntregas(entregasData as unknown as EntregaAlumno[]);
-      } else if (roleStored === "alumno") {
+      } else {
         const { data: misEntregasData } = await supabase
           .from("entregas")
           .select("*, tareas(titulo)")
           .eq("materia_id", id)
-          .eq("alumno_id", userIdStored)
+          .eq("alumno_id", user.id)
           .order("fecha", { ascending: false });
         if (misEntregasData)
           setMisEntregas(misEntregasData as unknown as EntregaAlumno[]);
@@ -797,6 +847,17 @@ function ContenidoMateria() {
   const handleEnviarTarea = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!tareaSeleccionada) return;
+
+    if (!permisos.puedeEnviarEntrega) {
+      showToast(
+        estadoInscripcion === "suspendido"
+          ? "Tu cuenta se encuentra suspendida en esta aula virtual. No podés enviar entregas."
+          : "Sólo los alumnos pueden enviar entregas.",
+        "error"
+      );
+      return;
+    }
+
     let contenidoFinal = respuestaTexto;
     let pesoFinal = "0 KB";
 
@@ -989,6 +1050,15 @@ function ContenidoMateria() {
   const handleEnviarMensaje = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!nuevoMensaje.trim()) return;
+
+    if (!permisos.puedeParticiparForo) {
+      showToast(
+        "Tu cuenta se encuentra suspendida en esta aula virtual. No podés publicar mensajes.",
+        "error"
+      );
+      return;
+    }
+
     const { data, error } = await supabase
       .from("mensajes_foro")
       .insert([
@@ -996,7 +1066,7 @@ function ContenidoMateria() {
           materia_id: Number(id),
           autor_id: userId,
           autor_nombre: usuario,
-          rol: rol,
+          rol: ROLES_AULA_LABELS[rol] || rol,
           texto: nuevoMensaje,
         },
       ])
@@ -1150,12 +1220,17 @@ function ContenidoMateria() {
             <span className="max-w-[55vw] truncate text-xs sm:max-w-none sm:text-sm text-slate-600 dark:text-slate-300 font-medium">
               {usuario}
             </span>
-            <span className="text-[10px] sm:text-xs bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 px-2.5 py-1 rounded-full font-bold uppercase tracking-wider">
-              {rol}
+            <span
+              className={`text-[10px] sm:text-xs px-2.5 py-1 rounded-full font-bold uppercase tracking-wider border ${
+                ROLES_AULA_BADGE_CLASSES[rol] ||
+                ROLES_AULA_BADGE_CLASSES.student
+              }`}
+            >
+              {ROLES_AULA_LABELS[rol] || rol}
             </span>
           </div>
           <div className="relative">
-            {rol === "alumno" && (
+            {rol === "student" && (
               <button
                 onClick={() => {
                   const abriendo = !mostrarNotificaciones;
@@ -1230,6 +1305,21 @@ function ContenidoMateria() {
       <main className="max-w-4xl mx-auto space-y-4 sm:space-y-6">
         <div className="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div className="flex-1">
+            <div className="flex items-center gap-2 mb-1.5">
+              <span
+                className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${
+                  ROLES_AULA_BADGE_CLASSES[rol] ||
+                  ROLES_AULA_BADGE_CLASSES.student
+                }`}
+              >
+                {ROLES_AULA_LABELS[rol] || "Alumno"}
+              </span>
+              {archivada && (
+                <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                  Archivada
+                </span>
+              )}
+            </div>
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
               {materiaNombre}
             </h1>
@@ -1237,302 +1327,360 @@ function ContenidoMateria() {
               Docente: {materiaDocente}
             </p>
           </div>
-          {/* <div className="flex gap-2 w-full md:w-auto flex-wrap justify-start md:justify-end">
-            <div className="bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-900 p-4 rounded-xl flex flex-col items-center w-full md:w-64 shrink-0">
-              <span className="flex items-center gap-2 text-indigo-900 dark:text-indigo-300 font-bold mb-2 text-sm">
-                <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse"></span>{" "}
-                Clase en Vivo
-              </span>
-              <button
-                onClick={() => router.push(`/dashboard/materia/${id}/sala`)}
-                className="w-full min-h-11 bg-linear-to-r from-indigo-500 via-indigo-600 to-indigo-700 text-white text-xs sm:text-sm font-bold py-2.5 px-4 rounded-xl hover:from-indigo-600 hover:to-indigo-800 transition-all shadow-md active:scale-95 cursor-pointer"
-              >
-                Unirse a la Sala
-              </button>
-            </div>
-          </div> */}
-        </div>
-        {(rol === "docente" || rol === "admin") && (
-          <button
-            onClick={() =>
-              router.push(`/dashboard/materia/${id}/calificaciones`)
-            }
-            className="fill-current gap-1 px-3 py-1.5 text-xs font-semibold bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 cursor-pointer"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 448 512"
-              className="h-4 w-4 inline-block"
+
+          {permisos.puedeCalificar && (
+            <button
+              onClick={() =>
+                router.push(`/dashboard/materia/${id}/calificaciones`)
+              }
+              className="fill-current gap-1.5 px-3.5 py-2 text-xs font-semibold bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 cursor-pointer shadow-sm active:scale-95 transition-all flex items-center"
             >
-              <path d="M384 32c35.3 0 64 28.7 64 64l0 320c0 35.3-28.7 64-64 64l-320 0-6.5-.3C25.2 476.4 0 449.1 0 416L0 96C0 60.7 28.7 32 64 32l320 0zM64 320l0 96 128 0 0-96-128 0zm192 0l0 96 128 0 0-96-128 0zM64 256l128 0 0-96-128 0 0 96zm192 0l128 0 0-96-128 0 0 96z" />
-            </svg>{" "}
-            Planilla General
-          </button>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 448 512"
+                className="h-4 w-4 inline-block"
+              >
+                <path d="M384 32c35.3 0 64 28.7 64 64l0 320c0 35.3-28.7 64-64 64l-320 0-6.5-.3C25.2 476.4 0 449.1 0 416L0 96C0 60.7 28.7 32 64 32l320 0zM64 320l0 96 128 0 0-96-128 0zm192 0l0 96 128 0 0-96-128 0zM64 256l128 0 0-96-128 0 0 96zm192 0l128 0 0-96-128 0 0 96z" />
+              </svg>{" "}
+              <span>Planilla General</span>
+            </button>
+          )}
+        </div>
+
+        {/* Banner de Alumno Suspendido */}
+        {estadoInscripcion === "suspendido" && (
+          <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-rose-800 dark:text-rose-300 text-xs sm:text-sm font-semibold flex items-center gap-3">
+            <span className="text-xl">⚠️</span>
+            <span>
+              Tu cuenta se encuentra suspendida en esta aula virtual. El envío de entregas y tu participación en el foro están temporalmente inhabilitados.
+            </span>
+          </div>
         )}
 
-        {/* Grid Avisos y Materiales Antiguos */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
-          <div className="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-2">
-              Avisos del Docente
-            </h2>
-            {rol === "docente" && (
+        {/* Pestañas de Navegación del Aula */}
+        <div className="flex border-b border-slate-200 dark:border-slate-800 gap-2 sm:gap-6 overflow-x-auto">
+          <button
+            type="button"
+            onClick={() => setPestanaActiva("novedades")}
+            className={`pb-3 text-xs sm:text-sm font-bold border-b-2 transition-colors px-2 whitespace-nowrap cursor-pointer ${
+              pestanaActiva === "novedades"
+                ? "border-indigo-600 text-indigo-600 dark:border-indigo-400 dark:text-indigo-400"
+                : "border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+            }`}
+          >
+            📢 Muro y Novedades
+          </button>
+          <button
+            type="button"
+            onClick={() => setPestanaActiva("tareas")}
+            className={`pb-3 text-xs sm:text-sm font-bold border-b-2 transition-colors px-2 whitespace-nowrap cursor-pointer ${
+              pestanaActiva === "tareas"
+                ? "border-indigo-600 text-indigo-600 dark:border-indigo-400 dark:text-indigo-400"
+                : "border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+            }`}
+          >
+            📝 Tareas y Entregas
+          </button>
+          <button
+            type="button"
+            onClick={() => setPestanaActiva("personas")}
+            className={`pb-3 text-xs sm:text-sm font-bold border-b-2 transition-colors px-2 whitespace-nowrap cursor-pointer ${
+              pestanaActiva === "personas"
+                ? "border-indigo-600 text-indigo-600 dark:border-indigo-400 dark:text-indigo-400"
+                : "border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+            }`}
+          >
+            👥 Personas y Código
+          </button>
+        </div>
+
+        {/* Sección Personas y Código */}
+        {pestanaActiva === "personas" && (
+          <SeccionPersonas
+            materiaId={Number(id)}
+            materiaNombre={materiaNombre}
+            codigoInvitacion={codigoInvitacion}
+            codigoActivo={codigoActivo}
+            archivada={archivada}
+            onActualizarMateria={cargarTodo}
+          />
+        )}
+
+        {/* Sección Novedades: Avisos, Materiales y Foro */}
+        {pestanaActiva === "novedades" && (
+          <div className="space-y-4 sm:space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+              <div className="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+                <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-2">
+                  Avisos del Docente
+                </h2>
+                {permisos.puedePublicarContenido && (
+                  <form
+                    onSubmit={handleAgregarAviso}
+                    className="flex flex-col sm:flex-row gap-2 mb-4"
+                  >
+                    <input
+                      type="text"
+                      value={nuevoAviso}
+                      onChange={(e) => setNuevoAviso(e.target.value)}
+                      placeholder="Nuevo aviso rápido..."
+                      className="flex-1 min-h-11 text-xs sm:text-sm border border-slate-300 dark:border-slate-700 dark:bg-slate-800 rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    />
+                    <button
+                      type="submit"
+                      className="min-h-11 bg-indigo-600 text-white text-xs sm:text-sm px-4 py-2 rounded-xl hover:bg-indigo-700 font-semibold cursor-pointer"
+                    >
+                      Publicar
+                    </button>
+                  </form>
+                )}
+                <div className="space-y-3">
+                  {avisos.map((a) => (
+                    <div
+                      key={a.id}
+                      className="p-3 bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 rounded-xl text-xs sm:text-sm text-slate-800 dark:text-slate-200 flex justify-between items-start"
+                    >
+                      <p className="leading-relaxed">{a.texto}</p>
+                      {permisos.puedePublicarContenido && (
+                        <button
+                          onClick={() => handleBorrarAviso(a.id)}
+                          className="text-rose-500 hover:text-rose-700 font-bold text-xs ml-2 cursor-pointer p-1"
+                        >
+                          ✕
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+                <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-2">
+                  Material de Estudio
+                </h2>
+                {permisos.puedePublicarContenido && (
+                  <form
+                    onSubmit={handleAgregarMaterial}
+                    className="flex flex-col gap-2 mb-4 p-3 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl"
+                  >
+                    <input
+                      ref={fileMaterialRef}
+                      type="file"
+                      onChange={(e) =>
+                        setNuevoMaterial(e.target.files?.[0] || null)
+                      }
+                      className="min-h-11 text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:text-indigo-700 font-medium"
+                    />
+
+                    {nuevoMaterial && (
+                      <div className="flex items-center justify-between bg-white dark:bg-slate-700 p-2 rounded border border-slate-200 dark:border-slate-600 mt-2 text-xs">
+                        <span className="truncate">{nuevoMaterial.name}</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNuevoMaterial(null);
+                            if (fileMaterialRef.current)
+                              fileMaterialRef.current.value = "";
+                          }}
+                          className="text-rose-500 font-bold px-2 cursor-pointer fill-current"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    )}
+
+                    <button
+                      type="submit"
+                      className="min-h-10 mt-2 bg-indigo-600 text-white text-xs px-3.5 py-1.5 rounded-lg hover:bg-indigo-700 font-semibold self-end cursor-pointer"
+                    >
+                      Subir Material
+                    </button>
+                  </form>
+                )}
+                <div className="space-y-3">
+                  {materiales.map((m) => (
+                    <div
+                      key={m.id}
+                      className="p-3 border border-slate-200/80 dark:border-slate-800 rounded-xl flex justify-between items-center bg-slate-50/50 dark:bg-slate-800/40"
+                    >
+                      <div>
+                        <h3 className="font-semibold text-slate-900 dark:text-white text-xs sm:text-sm">
+                          {m.titulo}
+                        </h3>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                          {m.tipo} - {m.peso}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <a
+                          href={m.url_archivo}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="min-h-9.5 text-xs bg-indigo-600 text-white px-3 py-1.5 rounded-lg hover:bg-indigo-700 font-semibold flex items-center"
+                        >
+                          Descargar
+                        </a>
+                        {permisos.puedePublicarContenido && (
+                          <button
+                            onClick={() => handleBorrarMaterial(m.id)}
+                            className="min-h-9.5 text-rose-500 text-xs px-2.5 border border-rose-200 dark:border-rose-900 rounded-lg hover:bg-rose-50 cursor-pointer fill-current"
+                          >
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              viewBox="0 0 448 512"
+                              className="h-4 w-4 inline-block"
+                            >
+                              <path d="M166.2-16c-13.3 0-25.3 8.3-30 20.8L120 48 24 48C10.7 48 0 58.7 0 72S10.7 96 24 96l400 0c13.3 0 24-10.7 24-24s-10.7-24-24-24l-96 0-16.2-43.2C307.1-7.7 295.2-16 281.8-16L166.2-16zM32 144l0 304c0 35.3 28.7 64 64 64l256 0c35.3 0 64-28.7 64-64l0-304-48 0 0 304c0 8.8-7.2 16-16 16L96 464c-8.8 0-16-7.2-16-16l0-304-48 0zm160 72c0-13.3-10.7-24-24-24s-24 10.7-24 24l0 176c0 13.3 10.7 24 24 24s24-10.7 24-24l0-176zm112 0c0-13.3-10.7-24-24-24s-24 10.7-24 24l0 176c0 13.3 10.7 24 24 24s24-10.7 24-24l0-176z" />
+                            </svg>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Foro de Consultas */}
+            <div className="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-2 mb-4">
+                Foro de Consultas
+              </h2>
+              <div className="space-y-3 mb-4 max-h-60 overflow-y-auto">
+                {mensajes.map((m) => {
+                  const esAutor = userId === m.autor_id;
+                  const puedeBorrar = permisos.puedeModerarForo || esAutor;
+                  return (
+                    <div
+                      key={m.id}
+                      className={`p-3 rounded-xl text-xs sm:text-sm ${
+                        m.rol === "docente" || m.rol === "Docente" || m.rol === "Creador"
+                          ? "bg-indigo-50/70 border border-indigo-200 dark:bg-indigo-950/40 dark:border-indigo-900"
+                          : "bg-slate-50 border border-slate-200 dark:bg-slate-800/50 dark:border-slate-700"
+                      }`}
+                    >
+                      <div className="flex justify-between text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                        <span>
+                          {m.autor_nombre} ({m.rol.toUpperCase()})
+                          {m.editado && (
+                            <span className="font-normal italic text-slate-500 ml-1">
+                              (Editado)
+                            </span>
+                          )}
+                        </span>
+                        <div className="flex gap-3">
+                          {esAutor && (
+                            <button
+                              onClick={() => {
+                                setEditandoId(m.id);
+                                setTextoEditado(m.texto);
+                              }}
+                              className="text-indigo-600 hover:underline cursor-pointer"
+                            >
+                              Editar
+                            </button>
+                          )}
+                          {puedeBorrar && (
+                            <button
+                              onClick={() => handleBorrarMensaje(m.id)}
+                              className="text-rose-500 hover:underline cursor-pointer fill-current"
+                            >
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                viewBox="0 0 448 512"
+                                className="h-4 w-4 inline-block"
+                              >
+                                <path d="M166.2-16c-13.3 0-25.3 8.3-30 20.8L120 48 24 48C10.7 48 0 58.7 0 72S10.7 96 24 96l400 0c13.3 0 24-10.7 24-24s-10.7-24-24-24l-96 0-16.2-43.2C307.1-7.7 295.2-16 281.8-16L166.2-16zM32 144l0 304c0 35.3 28.7 64 64 64l256 0c35.3 0 64-28.7 64-64l0-304-48 0 0 304c0 8.8-7.2 16-16 16L96 464c-8.8 0-16-7.2-16-16l0-304-48 0zm160 72c0-13.3-10.7-24-24-24s-24 10.7-24 24l0 176c0 13.3 10.7 24 24 24s24-10.7 24-24l0-176zm112 0c0-13.3-10.7-24-24-24s-24 10.7-24 24l0 176c0 13.3 10.7 24 24 24s24-10.7 24-24l0-176z" />
+                              </svg>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      {editandoId === m.id ? (
+                        <div className="flex flex-col sm:flex-row gap-2 mt-2">
+                          <input
+                            type="text"
+                            value={textoEditado}
+                            onChange={(e) => setTextoEditado(e.target.value)}
+                            className="flex-1 text-sm border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1.5 bg-white dark:bg-slate-800 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                          />
+                          <button
+                            onClick={() => handleGuardarEdicion(m.id)}
+                            className="bg-emerald-600 text-white text-xs px-3 py-1.5 rounded-lg hover:bg-emerald-700 cursor-pointer"
+                          >
+                            Guardar
+                          </button>
+                          <button
+                            onClick={() => setEditandoId(null)}
+                            className="bg-slate-400 text-white text-xs px-3 py-1.5 rounded-lg hover:bg-slate-500 cursor-pointer"
+                          >
+                            Cancelar
+                          </button>
+                        </div>
+                      ) : (
+                        <p className="text-slate-800 dark:text-slate-200 leading-relaxed">
+                          {m.texto}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
               <form
-                onSubmit={handleAgregarAviso}
-                className="flex flex-col sm:flex-row gap-2 mb-4"
+                onSubmit={handleEnviarMensaje}
+                className="flex flex-col sm:flex-row gap-2"
               >
                 <input
                   type="text"
-                  value={nuevoAviso}
-                  onChange={(e) => setNuevoAviso(e.target.value)}
-                  placeholder="Nuevo aviso rápido..."
-                  className="flex-1 min-h-11 text-xs sm:text-sm border border-slate-300 dark:border-slate-700 dark:bg-slate-800 rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  value={nuevoMensaje}
+                  onChange={(e) => setNuevoMensaje(e.target.value)}
+                  placeholder="Escribe tu consulta..."
+                  disabled={!permisos.puedeParticiparForo}
+                  className="flex-1 min-h-11 text-xs sm:text-sm border border-slate-300 dark:border-slate-700 dark:bg-slate-800 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-50"
                 />
                 <button
                   type="submit"
-                  className="min-h-11 bg-indigo-600 text-white text-xs sm:text-sm px-4 py-2 rounded-xl hover:bg-indigo-700 font-semibold cursor-pointer"
+                  disabled={!permisos.puedeParticiparForo}
+                  className="min-h-11 bg-indigo-600 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl hover:bg-indigo-700 cursor-pointer disabled:opacity-50"
                 >
-                  Publicar
+                  Enviar
                 </button>
               </form>
-            )}
-            <div className="space-y-3">
-              {avisos.map((a) => (
-                <div
-                  key={a.id}
-                  className="p-3 bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 rounded-xl text-xs sm:text-sm text-slate-800 dark:text-slate-200 flex justify-between items-start"
-                >
-                  <p className="leading-relaxed">{a.texto}</p>
-                  {rol === "docente" && (
-                    <button
-                      onClick={() => handleBorrarAviso(a.id)}
-                      className="text-rose-500 hover:text-rose-700 font-bold text-xs ml-2 cursor-pointer p-1"
-                    >
-                      ✕
-                    </button>
-                  )}
-                </div>
-              ))}
             </div>
           </div>
+        )}
 
-          <div className="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-2">
-              Material de Estudio
-            </h2>
-            {rol === "docente" && (
-              <form
-                onSubmit={handleAgregarMaterial}
-                className="flex flex-col gap-2 mb-4 p-3 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl"
-              >
-                <input
-                  ref={fileMaterialRef}
-                  type="file"
-                  onChange={(e) =>
-                    setNuevoMaterial(e.target.files?.[0] || null)
-                  }
-                  className="min-h-11 text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:text-indigo-700 font-medium"
-                />
+        {/* Sección Tareas y Entregas */}
+        {pestanaActiva === "tareas" && (
+          <div className="space-y-4 sm:space-y-6">
+            {gamificationActive && <MateriaGamificacion />}
 
-                {/* Desadjuntar en Material de Estudio */}
-                {nuevoMaterial && (
-                  <div className="flex items-center justify-between bg-white dark:bg-slate-700 p-2 rounded border border-slate-200 dark:border-slate-600 mt-2 text-xs">
-                    <span className="truncate">{nuevoMaterial.name}</span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setNuevoMaterial(null);
-                        if (fileMaterialRef.current)
-                          fileMaterialRef.current.value = "";
-                      }}
-                      className="text-rose-500 font-bold px-2 cursor-pointer fill-current"
+            {/* MÓDULO DE ASIGNACIONES (TAREAS) */}
+            <div className="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-2 mb-4">
+                <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                  Trabajos Prácticos y Asignaciones
+                </h2>
+                {permisos.puedePublicarContenido && (
+                  <button
+                    type="button"
+                    onClick={cargarBancoTareas}
+                    className="fill-current px-3 py-1.5 bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300 rounded-lg text-xs font-bold hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors cursor-pointer"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      viewBox="0 0 576 512"
+                      className="w-4 h-4 inline-block"
                     >
-                      ✕
-                    </button>
-                  </div>
+                      <path d="M288 64c106 0 192 86 192 192S394 448 288 448c-65.2 0-122.9-32.5-157.6-82.3-10.1-14.5-30.1-18-44.6-7.9s-18 30.1-7.9 44.6C124.1 468.6 201 512 288 512 429.4 512 544 397.4 544 256S429.4 0 288 0C202.3 0 126.5 42.1 80 106.7L80 80c0-17.7-14.3-32-32-32S16 62.3 16 80l0 112c0 17.7 14.3 32 32 32l24.6 0c.5 0 1 0 1.5 0l86 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-38.3 0C154.9 102.6 217 64 288 64zm24 88c0-13.3-10.7-24-24-24s-24 10.7-24 24l0 104c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65 0-94.1z" />
+                    </svg>{" "}
+                    Importar del Banco
+                  </button>
                 )}
+              </div>
 
-                <button
-                  type="submit"
-                  className="min-h-10 mt-2 bg-indigo-600 text-white text-xs px-3.5 py-1.5 rounded-lg hover:bg-indigo-700 font-semibold self-end cursor-pointer"
-                >
-                  Subir Material
-                </button>
-              </form>
-            )}
-            <div className="space-y-3">
-              {materiales.map((m) => (
-                <div
-                  key={m.id}
-                  className="p-3 border border-slate-200/80 dark:border-slate-800 rounded-xl flex justify-between items-center bg-slate-50/50 dark:bg-slate-800/40"
-                >
-                  <div>
-                    <h3 className="font-semibold text-slate-900 dark:text-white text-xs sm:text-sm">
-                      {m.titulo}
-                    </h3>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      {m.tipo} - {m.peso}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <a
-                      href={m.url_archivo}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="min-h-9.5 text-xs bg-indigo-600 text-white px-3 py-1.5 rounded-lg hover:bg-indigo-700 font-semibold flex items-center"
-                    >
-                      Descargar
-                    </a>
-                    {rol === "docente" && (
-                      <button
-                        onClick={() => handleBorrarMaterial(m.id)}
-                        className="min-h-9.5 text-rose-500 text-xs px-2.5 border border-rose-200 dark:border-rose-900 rounded-lg hover:bg-rose-50 cursor-pointer fill-current"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          viewBox="0 0 448 512"
-                          className="h-4 w-4 inline-block"
-                        >
-                          <path d="M166.2-16c-13.3 0-25.3 8.3-30 20.8L120 48 24 48C10.7 48 0 58.7 0 72S10.7 96 24 96l400 0c13.3 0 24-10.7 24-24s-10.7-24-24-24l-96 0-16.2-43.2C307.1-7.7 295.2-16 281.8-16L166.2-16zM32 144l0 304c0 35.3 28.7 64 64 64l256 0c35.3 0 64-28.7 64-64l0-304-48 0 0 304c0 8.8-7.2 16-16 16L96 464c-8.8 0-16-7.2-16-16l0-304-48 0zm160 72c0-13.3-10.7-24-24-24s-24 10.7-24 24l0 176c0 13.3 10.7 24 24 24s24-10.7 24-24l0-176zm112 0c0-13.3-10.7-24-24-24s-24 10.7-24 24l0 176c0 13.3 10.7 24 24 24s24-10.7 24-24l0-176z" />
-                        </svg>
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Foro de Consultas */}
-        <div className="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
-          <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-2 mb-4">
-            Foro de Consultas
-          </h2>
-          <div className="space-y-3 mb-4 max-h-60 overflow-y-auto">
-            {mensajes.map((m) => {
-              const esAutor = userId === m.autor_id;
-              const puedeBorrar = rol === "docente" || esAutor;
-              return (
-                <div
-                  key={m.id}
-                  className={`p-3 rounded-xl text-xs sm:text-sm ${m.rol === "docente" ? "bg-indigo-50/70 border border-indigo-200 dark:bg-indigo-950/40 dark:border-indigo-900" : "bg-slate-50 border border-slate-200 dark:bg-slate-800/50 dark:border-slate-700"}`}
-                >
-                  <div className="flex justify-between text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    <span>
-                      {m.autor_nombre} ({m.rol.toUpperCase()})
-                      {m.editado && (
-                        <span className="font-normal italic text-slate-500 ml-1">
-                          (Editado)
-                        </span>
-                      )}
-                    </span>
-                    <div className="flex gap-3">
-                      {esAutor && (
-                        <button
-                          onClick={() => {
-                            setEditandoId(m.id);
-                            setTextoEditado(m.texto);
-                          }}
-                          className="text-indigo-600 hover:underline cursor-pointer"
-                        >
-                          Editar
-                        </button>
-                      )}
-                      {puedeBorrar && (
-                        <button
-                          onClick={() => handleBorrarMensaje(m.id)}
-                          className="text-rose-500 hover:underline cursor-pointer fill-current"
-                        >
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            viewBox="0 0 448 512"
-                            className="h-4 w-4 inline-block"
-                          >
-                            <path d="M166.2-16c-13.3 0-25.3 8.3-30 20.8L120 48 24 48C10.7 48 0 58.7 0 72S10.7 96 24 96l400 0c13.3 0 24-10.7 24-24s-10.7-24-24-24l-96 0-16.2-43.2C307.1-7.7 295.2-16 281.8-16L166.2-16zM32 144l0 304c0 35.3 28.7 64 64 64l256 0c35.3 0 64-28.7 64-64l0-304-48 0 0 304c0 8.8-7.2 16-16 16L96 464c-8.8 0-16-7.2-16-16l0-304-48 0zm160 72c0-13.3-10.7-24-24-24s-24 10.7-24 24l0 176c0 13.3 10.7 24 24 24s24-10.7 24-24l0-176zm112 0c0-13.3-10.7-24-24-24s-24 10.7-24 24l0 176c0 13.3 10.7 24 24 24s24-10.7 24-24l0-176z" />
-                          </svg>
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                  {editandoId === m.id ? (
-                    <div className="flex flex-col sm:flex-row gap-2 mt-2">
-                      <input
-                        type="text"
-                        value={textoEditado}
-                        onChange={(e) => setTextoEditado(e.target.value)}
-                        className="flex-1 text-sm border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1.5 bg-white dark:bg-slate-800 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-                      />
-                      <button
-                        onClick={() => handleGuardarEdicion(m.id)}
-                        className="bg-emerald-600 text-white text-xs px-3 py-1.5 rounded-lg hover:bg-emerald-700 cursor-pointer"
-                      >
-                        Guardar
-                      </button>
-                      <button
-                        onClick={() => setEditandoId(null)}
-                        className="bg-slate-400 text-white text-xs px-3 py-1.5 rounded-lg hover:bg-slate-500 cursor-pointer"
-                      >
-                        Cancelar
-                      </button>
-                    </div>
-                  ) : (
-                    <p className="text-slate-800 dark:text-slate-200 leading-relaxed">
-                      {m.texto}
-                    </p>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-          <form
-            onSubmit={handleEnviarMensaje}
-            className="flex flex-col sm:flex-row gap-2"
-          >
-            <input
-              type="text"
-              value={nuevoMensaje}
-              onChange={(e) => setNuevoMensaje(e.target.value)}
-              placeholder="Escribe tu consulta..."
-              className="flex-1 min-h-11 text-xs sm:text-sm border border-slate-300 dark:border-slate-700 dark:bg-slate-800 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            />
-            <button
-              type="submit"
-              className="min-h-11 bg-indigo-600 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl hover:bg-indigo-700 cursor-pointer"
-            >
-              Enviar
-            </button>
-          </form>
-        </div>
-
-        {gamificationActive && <MateriaGamificacion />}
-
-        {/* MÓDULO DE ASIGNACIONES (TAREAS) */}
-        <div className="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-2 mb-4">
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-              Trabajos Prácticos y Asignaciones
-            </h2>
-            {rol === "docente" && (
-              <button
-                type="button"
-                onClick={cargarBancoTareas}
-                className="fill-current px-3 py-1.5 bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300 rounded-lg text-xs font-bold hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors cursor-pointer"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 576 512"
-                  className="w-4 h-4 inline-block"
-                >
-                  <path d="M288 64c106 0 192 86 192 192S394 448 288 448c-65.2 0-122.9-32.5-157.6-82.3-10.1-14.5-30.1-18-44.6-7.9s-18 30.1-7.9 44.6C124.1 468.6 201 512 288 512 429.4 512 544 397.4 544 256S429.4 0 288 0C202.3 0 126.5 42.1 80 106.7L80 80c0-17.7-14.3-32-32-32S16 62.3 16 80l0 112c0 17.7 14.3 32 32 32l24.6 0c.5 0 1 0 1.5 0l86 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-38.3 0C154.9 102.6 217 64 288 64zm24 88c0-13.3-10.7-24-24-24s-24 10.7-24 24l0 104c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65 0-94.1z" />
-                </svg>{" "}
-                Importar del Banco
-              </button>
-            )}
-          </div>
-
-          {/* Docente: Crear Tarea */}
-          {rol === "docente" && (
+              {/* Crear Tarea (Owner, Teacher, Assistant) */}
+              {permisos.puedePublicarContenido && (
             <form
               onSubmit={handleCrearTarea}
               className="border-b border-slate-300 dark:border-slate-900 pb-5 mb-6 space-y-3"
@@ -1824,24 +1972,25 @@ function ContenidoMateria() {
                     ) : (
                       /* Vista Normal de la Tarea */
                       <>
-                        <div className="flex flex-wrap justify-between items-start gap-2">
+                        <div className=" flex flex-wrap justify-between bg-gray-300 dark:bg-gray-900 items-start gap-2">
                           <div>
                             <h3 className="min-w-0 wrap-break-word font-bold text-slate-800 dark:text-slate-100 text-sm">
                               {t.titulo}
                             </h3>
                             <div className="flex flex-wrap items-center text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                               <span className="font-bold">
-                                Publicado: {formatearFechaHora(t.fecha)}. {t.editado_en && (
-                                <span className="italic font-normal">
-                                  Editado ({formatearFechaHora(t.editado_en)}.)
-                                </span>
-                              )}
+                                Publicado: {formatearFechaHora(t.fecha)}.{" "}
+                                {t.editado_en && (
+                                  <span className="italic font-normal">
+                                    Editado ({formatearFechaHora(t.editado_en)}
+                                    .)
+                                  </span>
+                                )}
                               </span>
-
                             </div>
                           </div>
                           <div className="flex items-center gap-2">
-                            {rol === "alumno" &&
+                            {rol === "student" &&
                               (entregaRealizada ? (
                                 <span className="text-[10px] bg-emerald-100 text-emerald-700 px-2 py-1 rounded-full font-bold uppercase tracking-wide">
                                   Entregada
@@ -1851,7 +2000,7 @@ function ContenidoMateria() {
                                   Pendiente
                                 </span>
                               ))}
-                            {rol === "docente" && (
+                            {permisos.puedePublicarContenido && (
                               <div className="flex items-center gap-1.5">
                                 <button
                                   type="button"
@@ -1874,7 +2023,11 @@ function ContenidoMateria() {
 
                         <div
                           className="border-t border-slate-200 dark:border-slate-700 assignment-rich-text pt-2 text-sm text-slate-800 dark:text-slate-200"
-                          dangerouslySetInnerHTML={{ __html: t.descripcion }}
+                          dangerouslySetInnerHTML={{
+                            __html: DOMPurify.sanitize(t.descripcion, {
+                              USE_PROFILES: { html: true },
+                            }),
+                          }}
                         />
 
                         <div className="flex flex-wrap gap-2 pt-2">
@@ -1912,16 +2065,22 @@ function ContenidoMateria() {
                             ))}
                         </div>
 
-                        {rol === "alumno" &&
+                        {rol === "student" &&
                           !entregaRealizada &&
                           tareaSeleccionada !== t.id && (
                             <div className="pt-2 border-t border-slate-200 dark:border-slate-700 mt-2">
-                              <button
-                                onClick={() => setTareaSeleccionada(t.id)}
-                                className="text-xs bg-indigo-600 text-white px-4 py-2 rounded-lg font-bold hover:bg-indigo-700 transition-colors shadow-sm cursor-pointer"
-                              >
-                                Realizar Entrega
-                              </button>
+                              {permisos.puedeEnviarEntrega ? (
+                                <button
+                                  onClick={() => setTareaSeleccionada(t.id)}
+                                  className="text-xs bg-indigo-600 text-white px-4 py-2 rounded-lg font-bold hover:bg-indigo-700 transition-colors shadow-sm cursor-pointer"
+                                >
+                                  Realizar Entrega
+                                </button>
+                              ) : (
+                                <span className="text-xs font-semibold text-rose-500">
+                                  Entregas inhabilitadas por suspensión.
+                                </span>
+                              )}
                             </div>
                           )}
 
@@ -2000,7 +2159,7 @@ function ContenidoMateria() {
                           </form>
                         )}
 
-                        {rol === "alumno" && entregaRealizada && (
+                        {rol === "student" && entregaRealizada && (
                           <div className="mt-3 p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg">
                             <div className="flex justify-between items-center mb-1">
                               <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
@@ -2034,8 +2193,8 @@ function ContenidoMateria() {
           </div>
         </div>
 
-        {/* VISTA DOCENTE: Corregir Entregas Bloqueadas */}
-        {rol === "docente" && (
+        {/* VISTA DOCENTE / AYUDANTE: Corregir Entregas */}
+        {permisos.puedeCalificar && (
           <div className="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
             <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-2">
               Trabajos Recibidos ({entregas.length})
@@ -2077,7 +2236,11 @@ function ContenidoMateria() {
                     ) : (
                       <div
                         className="assignment-rich-text text-slate-700 dark:text-slate-300"
-                        dangerouslySetInnerHTML={{ __html: e.contenido }}
+                        dangerouslySetInnerHTML={{
+                          __html: DOMPurify.sanitize(e.contenido, {
+                            USE_PROFILES: { html: true },
+                          }),
+                        }}
                       />
                     )}
                   </div>
@@ -2158,6 +2321,8 @@ function ContenidoMateria() {
                 </p>
               )}
             </div>
+          </div>
+        )}
           </div>
         )}
       </main>

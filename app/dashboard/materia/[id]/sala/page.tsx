@@ -21,29 +21,41 @@ function ContenidoSala() {
 
   useEffect(() => {
     const inicializarSala = async () => {
-      const userStored = sessionStorage.getItem("usuario");
-      const roleStored = sessionStorage.getItem("rol");
-      if (!userStored) {
-        router.push("/");
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (!user) {
+        router.push("/login");
         return;
       }
-      setUsuario(userStored);
-      setRol(roleStored || "alumno");
+
+      const { data: insc } = await supabase
+        .from("inscripciones")
+        .select("rol_aula")
+        .eq("materia_id", id)
+        .eq("usuario_id", user.id)
+        .maybeSingle();
+
+      const nombre =
+        user.user_metadata?.nombre_completo ||
+        user.email?.split("@")[0] ||
+        "Estudiante";
+      const rolEnAula = insc?.rol_aula || "student";
+
+      setUsuario(nombre);
+      setRol(rolEnAula === "student" ? "alumno" : "docente");
 
       const { data: matData, error } = await supabase
         .from("materias")
-        .select("colegio_id, grado, seccion, nombre")
+        .select("nombre")
         .eq("id", id)
         .single();
 
       if (!error && matData) {
         setMateriaNombre(matData.nombre);
-        const colId = matData.colegio_id || "Global";
-        const grado = matData.grado || "General";
-        const seccion = matData.seccion || "Unica";
         const nomLimpio = matData.nombre.replace(/[^a-zA-Z0-9]/g, "");
-
-        setRoomHash(`AulaLink_Col${colId}_Grado${grado}_Sec${seccion}_Mat${id}_${nomLimpio}`);
+        setRoomHash(`AulaLink_Sala_Materia_${id}_${nomLimpio}`);
       } else {
         setMateriaNombre(`Materia ${id}`);
         setRoomHash(`AulaLinkAulaContingenciaMateria${id.replace(/[^a-zA-Z0-9]/g, "")}`);

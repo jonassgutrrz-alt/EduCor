@@ -34,29 +34,22 @@ export default function CalendarioConsolidado() {
 
   useEffect(() => {
     const cargarCalendario = async () => {
-      const userId = sessionStorage.getItem("usuario_id");
-      const rol = sessionStorage.getItem("rol");
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
 
-      if (!userId) {
-        router.push("/");
+      if (!user) {
+        router.push("/login");
         return;
       }
 
-      let materiasIds: number[] = [];
+      // Obtener todas las materias donde el usuario esté inscrito
+      const { data: inscripciones } = await supabase
+        .from("inscripciones")
+        .select("materia_id")
+        .eq("usuario_id", user.id);
 
-      if (rol === "alumno") {
-        const { data: inscripciones } = await supabase
-          .from("inscripciones")
-          .select("materia_id")
-          .eq("alumno_id", userId);
-        materiasIds = (inscripciones || []).map((i) => i.materia_id);
-      } else if (rol === "docente") {
-        const { data: materias } = await supabase
-          .from("materias")
-          .select("id")
-          .eq("docente_id", userId);
-        materiasIds = (materias || []).map((m) => m.id);
-      }
+      const materiasIds = (inscripciones || []).map((i) => i.materia_id);
 
       if (materiasIds.length === 0) {
         setCargando(false);

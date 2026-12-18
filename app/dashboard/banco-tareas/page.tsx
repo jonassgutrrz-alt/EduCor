@@ -23,11 +23,12 @@ export default function BancoTareasPage() {
 
   useEffect(() => {
     const cargarBanco = async () => {
-      const userId = sessionStorage.getItem("usuario_id");
-      const rol = sessionStorage.getItem("rol");
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
 
-      if (!userId || rol !== "docente") {
-        router.push("/dashboard");
+      if (!user) {
+        router.push("/login");
         return;
       }
 
@@ -40,7 +41,7 @@ export default function BancoTareasPage() {
           fecha,
           materias!inner(nombre, grado, seccion, docente_id)
         `)
-        .eq("materias.docente_id", userId)
+        .eq("materias.docente_id", user.id)
         .order("fecha", { ascending: false });
 
       if (data && !error) {

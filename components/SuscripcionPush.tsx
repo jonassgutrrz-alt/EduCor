@@ -61,12 +61,10 @@ export default function SuscripcionPush() {
         applicationServerKey: urlBase64ToUint8Array(publicKey),
       });
 
-      const userId = sessionStorage.getItem("usuario_id");
-
       const res = await fetch("/api/push", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ subscription: suscripcion, userId }),
+        body: JSON.stringify({ subscription: suscripcion }),
       });
 
       if (res.ok) {
