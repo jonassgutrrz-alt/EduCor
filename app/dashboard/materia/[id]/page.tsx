@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useRef, Suspense } from "react";
+import React, { useEffect, useState, useRef, useCallback, Suspense } from "react";
 import Image from "next/image";
 import dynamic from "next/dynamic";
 import { useRouter, useParams } from "next/navigation";
@@ -415,159 +415,159 @@ function ContenidoMateria() {
     );
   };
 
-  useEffect(() => {
-    const cargarTodo = async () => {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+  const cargarTodo = useCallback(async () => {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
 
-      if (!user) {
-        router.push("/login");
-        return;
-      }
+    if (!user) {
+      router.push("/login");
+      return;
+    }
 
-      setUserId(user.id);
-      setUsuario(
-        user.user_metadata?.nombre_completo ||
-          user.email?.split("@")[0] ||
-          "Usuario"
+    setUserId(user.id);
+    setUsuario(
+      user.user_metadata?.nombre_completo ||
+        user.email?.split("@")[0] ||
+        "Usuario"
+    );
+
+    // 1. Obtener inscripción y rol contextual
+    const { data: inscData } = await supabase
+      .from("inscripciones")
+      .select("rol_aula, estado")
+      .eq("materia_id", id)
+      .eq("usuario_id", user.id)
+      .maybeSingle();
+
+    const rolActual = (inscData?.rol_aula as RolAula) || "student";
+    const estadoActual = (inscData?.estado as EstadoInscripcion) || "activo";
+    setRol(rolActual);
+    setEstadoInscripcion(estadoActual);
+
+    // 2. Obtener datos del aula
+    const { data: matData } = await supabase
+      .from("materias")
+      .select(
+        "nombre, descripcion, codigo_invitacion, codigo_activo, archivada, gamification_active, usuarios:docente_id(nombre_completo)"
+      )
+      .eq("id", id)
+      .single();
+
+    if (matData) {
+      setMateriaNombre(matData.nombre);
+      setGamificationActive(!!matData.gamification_active);
+      setCodigoInvitacion(matData.codigo_invitacion || "");
+      setCodigoActivo(matData.codigo_activo !== false);
+      setArchivada(!!matData.archivada);
+      const docName = (
+        matData.usuarios as unknown as { nombre_completo: string }
+      )?.nombre_completo;
+      setMateriaDocente(docName || "Docente");
+    }
+
+    const [resAvisos, resMateriales, resMensajes, resTareas] =
+      await Promise.all([
+        supabase
+          .from("avisos")
+          .select("*")
+          .eq("materia_id", id)
+          .order("fecha", { ascending: false }),
+        supabase
+          .from("materiales")
+          .select("*")
+          .eq("materia_id", id)
+          .order("id", { ascending: false }),
+        supabase
+          .from("mensajes_foro")
+          .select("*")
+          .eq("materia_id", id)
+          .order("id", { ascending: true }),
+        supabase
+          .from("tareas")
+          .select("*")
+          .eq("materia_id", id)
+          .order("fecha", { ascending: false }),
+      ]);
+
+    if (resAvisos.data) setAvisos(resAvisos.data);
+    if (resMateriales.data) setMateriales(resMateriales.data);
+    if (resMensajes.data) setMensajes(resMensajes.data as MensajeForo[]);
+    if (resTareas.data) {
+      setTareas(
+        resTareas.data.map((t) => ({ ...t, enlaces: t.enlaces || [] }))
       );
+    }
 
-      // 1. Obtener inscripción y rol contextual
-      const { data: inscData } = await supabase
-        .from("inscripciones")
-        .select("rol_aula, estado")
+    const claves = getClavesNotificaciones(user.id, id);
+    const idsLeidos = obtenerIdsGuardados(claves.leidas);
+    const idsEliminados = new Set(obtenerIdsGuardados(claves.eliminadas));
+
+    const notifs: Notificacion[] = [];
+    resTareas.data?.forEach((t) =>
+      notifs.push({
+        id: `t-${t.id}`,
+        tipo: "Nueva Tarea",
+        texto: t.titulo,
+        fecha: t.fecha,
+      })
+    );
+    resMateriales.data?.forEach((m) =>
+      notifs.push({
+        id: `m-${m.id}`,
+        tipo: "Material de Estudio",
+        texto: m.titulo,
+        fecha: m.fecha || obtenerFechaActualISO(),
+      })
+    );
+    resAvisos.data?.forEach((a) =>
+      notifs.push({
+        id: `a-${a.id}`,
+        tipo: "Aviso del Docente",
+        texto: a.texto,
+        fecha: a.fecha,
+      })
+    );
+
+    notifs.sort(
+      (a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime()
+    );
+    const notificacionesVisibles = notifs
+      .filter((notificacion) => !idsEliminados.has(notificacion.id))
+      .slice(0, 10);
+    setNotificaciones(notificacionesVisibles);
+    setNotificacionesNoLeidas(
+      new Set(
+        notificacionesVisibles
+          .filter((notificacion) => !idsLeidos.includes(notificacion.id))
+          .map((notificacion) => notificacion.id)
+      )
+    );
+
+    const permisosActuales = getPermisos(rolActual, estadoActual);
+    if (permisosActuales.puedeCalificar) {
+      const { data: entregasData } = await supabase
+        .from("entregas")
+        .select("*, usuarios(nombre_completo), tareas(titulo)")
         .eq("materia_id", id)
-        .eq("usuario_id", user.id)
-        .maybeSingle();
+        .order("fecha", { ascending: false });
+      if (entregasData)
+        setEntregas(entregasData as unknown as EntregaAlumno[]);
+    } else {
+      const { data: misEntregasData } = await supabase
+        .from("entregas")
+        .select("*, tareas(titulo)")
+        .eq("materia_id", id)
+        .eq("alumno_id", user.id)
+        .order("fecha", { ascending: false });
+      if (misEntregasData)
+        setMisEntregas(misEntregasData as unknown as EntregaAlumno[]);
+    }
 
-      const rolActual = (inscData?.rol_aula as RolAula) || "student";
-      const estadoActual = (inscData?.estado as EstadoInscripcion) || "activo";
-      setRol(rolActual);
-      setEstadoInscripcion(estadoActual);
+    setCargando(false);
+  }, [id, router]);
 
-      // 2. Obtener datos del aula
-      const { data: matData } = await supabase
-        .from("materias")
-        .select(
-          "nombre, descripcion, codigo_invitacion, codigo_activo, archivada, gamification_active, usuarios:docente_id(nombre_completo)"
-        )
-        .eq("id", id)
-        .single();
-
-      if (matData) {
-        setMateriaNombre(matData.nombre);
-        setGamificationActive(!!matData.gamification_active);
-        setCodigoInvitacion(matData.codigo_invitacion || "");
-        setCodigoActivo(matData.codigo_activo !== false);
-        setArchivada(!!matData.archivada);
-        const docName = (
-          matData.usuarios as unknown as { nombre_completo: string }
-        )?.nombre_completo;
-        setMateriaDocente(docName || "Docente");
-      }
-
-      const [resAvisos, resMateriales, resMensajes, resTareas] =
-        await Promise.all([
-          supabase
-            .from("avisos")
-            .select("*")
-            .eq("materia_id", id)
-            .order("fecha", { ascending: false }),
-          supabase
-            .from("materiales")
-            .select("*")
-            .eq("materia_id", id)
-            .order("id", { ascending: false }),
-          supabase
-            .from("mensajes_foro")
-            .select("*")
-            .eq("materia_id", id)
-            .order("id", { ascending: true }),
-          supabase
-            .from("tareas")
-            .select("*")
-            .eq("materia_id", id)
-            .order("fecha", { ascending: false }),
-        ]);
-
-      if (resAvisos.data) setAvisos(resAvisos.data);
-      if (resMateriales.data) setMateriales(resMateriales.data);
-      if (resMensajes.data) setMensajes(resMensajes.data as MensajeForo[]);
-      if (resTareas.data) {
-        setTareas(
-          resTareas.data.map((t) => ({ ...t, enlaces: t.enlaces || [] }))
-        );
-      }
-
-      const claves = getClavesNotificaciones(user.id, id);
-      const idsLeidos = obtenerIdsGuardados(claves.leidas);
-      const idsEliminados = new Set(obtenerIdsGuardados(claves.eliminadas));
-
-      const notifs: Notificacion[] = [];
-      resTareas.data?.forEach((t) =>
-        notifs.push({
-          id: `t-${t.id}`,
-          tipo: "Nueva Tarea",
-          texto: t.titulo,
-          fecha: t.fecha,
-        })
-      );
-      resMateriales.data?.forEach((m) =>
-        notifs.push({
-          id: `m-${m.id}`,
-          tipo: "Material de Estudio",
-          texto: m.titulo,
-          fecha: m.fecha || obtenerFechaActualISO(),
-        })
-      );
-      resAvisos.data?.forEach((a) =>
-        notifs.push({
-          id: `a-${a.id}`,
-          tipo: "Aviso del Docente",
-          texto: a.texto,
-          fecha: a.fecha,
-        })
-      );
-
-      notifs.sort(
-        (a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime()
-      );
-      const notificacionesVisibles = notifs
-        .filter((notificacion) => !idsEliminados.has(notificacion.id))
-        .slice(0, 10);
-      setNotificaciones(notificacionesVisibles);
-      setNotificacionesNoLeidas(
-        new Set(
-          notificacionesVisibles
-            .filter((notificacion) => !idsLeidos.includes(notificacion.id))
-            .map((notificacion) => notificacion.id)
-        )
-      );
-
-      const permisosActuales = getPermisos(rolActual, estadoActual);
-      if (permisosActuales.puedeCalificar) {
-        const { data: entregasData } = await supabase
-          .from("entregas")
-          .select("*, usuarios(nombre_completo), tareas(titulo)")
-          .eq("materia_id", id)
-          .order("fecha", { ascending: false });
-        if (entregasData)
-          setEntregas(entregasData as unknown as EntregaAlumno[]);
-      } else {
-        const { data: misEntregasData } = await supabase
-          .from("entregas")
-          .select("*, tareas(titulo)")
-          .eq("materia_id", id)
-          .eq("alumno_id", user.id)
-          .order("fecha", { ascending: false });
-        if (misEntregasData)
-          setMisEntregas(misEntregasData as unknown as EntregaAlumno[]);
-      }
-
-      setCargando(false);
-    };
-
+  useEffect(() => {
     cargarTodo();
     const canalRealtime = supabase
       .channel(`materia_realtime_${id}`)
@@ -626,7 +626,7 @@ function ContenidoMateria() {
     return () => {
       supabase.removeChannel(canalRealtime);
     };
-  }, [id, router]);
+  }, [id, cargarTodo]);
 
   const cargarBancoTareas = async () => {
     setCargandoBanco(true);
